@@ -42,6 +42,12 @@ nav button{flex:1;padding:12px 6px;font-size:15px;background:#fff;border:1px sol
 .loginCard{background:#fff;border-radius:20px;padding:22px;width:100%;max-width:420px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
 .loginCard h1{margin:0 0 4px;font-size:22px}.err{color:var(--bad);font-size:13.5px;min-height:18px;margin-top:8px}
 body.locked main,body.locked nav,body.locked header{display:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 0 4px}.chip{flex:0 0 auto;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px}.chip.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.summary div{background:linear-gradient(135deg,#fff,#f3e9dc);border:1px solid var(--line);border-radius:14px;padding:10px}.summary b{display:block;font-size:16px}.summary span{font-size:11.5px;color:var(--muted)}
+.avatar{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:18px;margin-bottom:8px;background:linear-gradient(135deg,#8a5a2b,#c98a3d)}
+.product{animation:fadeUp .35s ease both}@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#lockVeil{position:fixed;inset:0;z-index:90;background:rgba(36,26,18,.45);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:18px}.veilCard{background:#fff;border-radius:20px;padding:22px;max-width:380px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+#loadingOverlay{position:fixed;inset:0;z-index:110;background:rgba(247,243,238,.94);display:flex;align-items:center;justify-content:center}.loadCard{text-align:center;color:#5b4a3a;font-weight:700}.spinner{width:46px;height:46px;border-radius:50%;border:5px solid #e7dccf;border-top-color:#8a5a2b;margin:0 auto 12px;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body class="locked">
@@ -61,13 +67,15 @@ body.locked main,body.locked nav,body.locked header{display:none}
     </form>
   </div>
 </div>
+<div id="lockVeil" class="hidden" onclick="openReauth()"><div class="veilCard"><div style="font-size:15px;font-weight:900;letter-spacing:2px;color:#8a5a2b">LOCKED</div><h2>Khata lock ho gaya</h2><p class="muted">5 minute use nahi hua, privacy ke liye dobara login karo. Page wahi rukha hua hai.</p><button class="primary" type="button">Dobara Login Karo</button></div></div>
+<div id="loadingOverlay" class="hidden"><div class="loadCard"><div class="spinner"></div><p>Khata khul raha hai...</p></div></div>
 <header>
   <div><h1>Bin Irfan Fragrance <span class="badge">POS</span></h1><p>Rawalpindi • Billing • Inventory • Stock In/Out • Rates</p></div>
   <button class="lockbtn" onclick="lockKhata()">Lock</button>
 </header>
 <main>
   <section id="tab-sell"><div class="sellwrap">
-    <div class="card"><h2>Sell</h2><input id="search" type="search" placeholder="Search name, SKU, category..." oninput="renderProducts()"><div style="height:10px"></div><div id="products" class="grid products"></div></div>
+    <div class="card"><h2>Sell</h2><div class="summary" id="sellSummary"></div><input id="search" type="search" placeholder="Search name, SKU, category..." oninput="renderProducts()"><div class="chips" id="catChips"></div><div id="products" class="grid products"></div></div>
     <div class="card"><h2>Bill</h2><div id="billLines"><p class="muted">Tap a product to add it to the bill.</p></div><div class="totals" id="totals"></div>
       <div class="grid" style="margin-top:10px">
         <div><label>Bill discount (Rs)</label><input id="billDiscount" type="number" min="0" value="0" oninput="renderBill()"></div>
@@ -121,6 +129,7 @@ const SAMPLE=[
 ['BIF-BUN-TRIO','The Royal Trio (Pack of 3 × 100ml)','3 x 100ml','Bundles & Deals',12500,10],['BIF-BUN-EXP5','Explorer Discovery Kit (5 × 10ml)','5 x 10ml','Discovery Sets',2800,10],['BIF-BUN-HH2','Prestige His & Hers Duo (2 × 50ml)','2 x 50ml','Bundles & Deals',5800,10],['BIF-BUN-SUM2','Summer Fresh Aquatic Duo (2 × 50ml)','2 x 50ml','Bundles & Deals',5000,10]
 ];
 let state=load(); let bill=[];
+const LOCK_MS=5*60*1000; let unlocked=false, softLocked=false, lastActivity=Date.now(), hiddenAt=0, activeCat='All';
 function seed(){const now=new Date().toISOString();const products=SAMPLE.map(s=>({id:s[0],sku:s[0],name:s[1],variant:s[2],cat:s[3],sale:s[4],stock:s[5],low:3}));return{products,sales:[],movements:products.map(p=>({id:uid(),pid:p.id,name:p.name+' '+p.variant,type:'in',qty:p.stock,note:'Opening stock',at:now})),seq:1};}
 function load(){try{const r=localStorage.getItem(KEY);if(r){const s=JSON.parse(r);if(s&&s.products)return s;}}catch(e){}const s=seed();save(s);return s;}
 function save(s){localStorage.setItem(KEY,JSON.stringify(s||state));}
@@ -130,15 +139,23 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.add('hidden'),2400);}
 async function hashPass(u,p){const txt=u.toLowerCase()+'::'+p;try{const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));return[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');}catch(e){let h=2166136261;for(let i=0;i<txt.length;i++){h^=txt.charCodeAt(i);h=Math.imul(h,16777619);}return 'fnv'+(h>>>0).toString(16);}}
 function getAuth(){try{return JSON.parse(localStorage.getItem(AUTH));}catch(e){return null;}}
-function initAuth(){const a=getAuth();const setup=!a;document.getElementById('loginSub').textContent=setup?'Pehli dafa owner account banao':'POS khata — login to open';document.getElementById('loginBtn').textContent=setup?'Create Account & Open':'Login';document.getElementById('confirmWrap').classList.toggle('hidden',!setup);if(sessionStorage.getItem('bifUnlocked')==='1'&&a)unlock();}
-async function submitLogin(e){e.preventDefault();const u=document.getElementById('loginUser').value.trim();const p=document.getElementById('loginPass').value;const err=document.getElementById('loginErr');err.textContent='';const a=getAuth();const h=await hashPass(u,p);if(!a){if(p!==document.getElementById('loginPass2').value){err.textContent='Confirm password match nahi hua.';return;}localStorage.setItem(AUTH,JSON.stringify({user:u,hash:h}));sessionStorage.setItem('bifUnlocked','1');unlock();toast('Account ban gaya, khata open he');return;}if(u.toLowerCase()!==a.user.toLowerCase()||h!==a.hash){err.textContent='Username ya password ghalat he.';return;}sessionStorage.setItem('bifUnlocked','1');unlock();}
-function unlock(){document.body.classList.remove('locked');document.getElementById('loginOverlay').classList.add('hidden');renderAll();}
-function lockKhata(){sessionStorage.removeItem('bifUnlocked');document.body.classList.add('locked');document.getElementById('loginOverlay').classList.remove('hidden');document.getElementById('loginPass').value='';initAuth();}
-function showTab(t){['sell','inventory','sales'].forEach(x=>{document.getElementById('tab-'+x).classList.toggle('hidden',x!==t);document.getElementById('nav-'+x).classList.toggle('active',x===t);});window.scrollTo({top:0,behavior:'smooth'});}
+function initAuth(){const a=getAuth();const setup=!a;document.getElementById('loginSub').textContent=setup?'Pehli dafa owner account banao':'POS khata — login to open';document.getElementById('loginBtn').textContent=setup?'Create Account & Open':'Login';document.getElementById('confirmWrap').classList.toggle('hidden',!setup);}
+async function submitLogin(e){e.preventDefault();const u=document.getElementById('loginUser').value.trim();const p=document.getElementById('loginPass').value;const err=document.getElementById('loginErr');err.textContent='';const a=getAuth();const h=await hashPass(u,p);if(!a){if(p!==document.getElementById('loginPass2').value){err.textContent='Confirm password match nahi hua.';return;}localStorage.setItem(AUTH,JSON.stringify({user:u,hash:h}));unlock();toast('Account ban gaya, khata open he');return;}if(u.toLowerCase()!==a.user.toLowerCase()||h!==a.hash){err.textContent='Username ya password ghalat he.';return;}unlock();}
+function unlock(){unlocked=true;softLocked=false;lastActivity=Date.now();document.getElementById('lockVeil').classList.add('hidden');const lo=document.getElementById('loadingOverlay');lo.classList.remove('hidden');setTimeout(()=>{lo.classList.add('hidden');document.body.classList.remove('locked');document.getElementById('loginOverlay').classList.add('hidden');renderAll();},650);}
+function lockKhata(){unlocked=false;softLocked=false;document.getElementById('lockVeil').classList.add('hidden');document.body.classList.add('locked');document.getElementById('loginOverlay').classList.remove('hidden');document.getElementById('loginPass').value='';initAuth();}
+function touchActivity(){if(unlocked&&!softLocked)lastActivity=Date.now();}
+function softLock(){if(!unlocked||softLocked)return;softLocked=true;document.getElementById('lockVeil').classList.remove('hidden');}
+function openReauth(){document.getElementById('loginPass').value='';initAuth();document.getElementById('loginOverlay').classList.remove('hidden');}
+function checkLock(){if(!unlocked||softLocked)return;if(Date.now()-lastActivity>=LOCK_MS)softLock();}
+['pointerdown','keydown','touchstart','scroll'].forEach(ev=>document.addEventListener(ev,touchActivity,{passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();}else{if(hiddenAt&&Date.now()-hiddenAt>=LOCK_MS)softLock();checkLock();}});
+setInterval(checkLock,1000);
+function showTab(t){if(softLocked){openReauth();return;}touchActivity();['sell','inventory','sales'].forEach(x=>{document.getElementById('tab-'+x).classList.toggle('hidden',x!==t);document.getElementById('nav-'+x).classList.toggle('active',x===t);});window.scrollTo({top:0,behavior:'smooth'});}
 function prod(id){return state.products.find(p=>p.id===id);}
 function stockLabel(p){if(p.stock<=0)return '<span class="out">Out of stock</span>';if(p.stock<=p.low)return '<span class="low">Low: '+p.stock+'</span>';return 'Stock: '+p.stock;}
-function renderProducts(){const q=(document.getElementById('search').value||'').toLowerCase();const list=state.products.filter(p=>(p.name+' '+p.variant+' '+p.cat+' '+p.sku).toLowerCase().includes(q));document.getElementById('products').innerHTML=list.map(p=>'<button class="product" onclick="addToBill(\''+p.id+'\')"><b>'+esc(p.name)+'</b><span class="small">'+esc(p.variant)+' • '+esc(p.sku)+'</span><div class="rate">'+rs(p.sale)+'</div><div class="stock">'+stockLabel(p)+'</div></button>').join('')||'<p class="muted">No product found.</p>';}
-function addToBill(id){const p=prod(id);if(!p)return;const l=bill.find(x=>x.id===id);if((l?l.qty:0)>=p.stock){toast('Only '+p.stock+' in stock');return;}if(l)l.qty++;else bill.push({id,qty:1,disc:0});renderBill();}
+function setCat(c){if(softLocked){openReauth();return;}touchActivity();activeCat=c;renderProducts();}
+function renderProducts(){const cats=['All',...new Set(state.products.map(p=>p.cat))];document.getElementById('catChips').innerHTML=cats.map(c=>'<button type="button" class="chip'+(c===activeCat?' active':'')+'" onclick="setCat(\''+esc(c)+'\')">'+esc(c)+'</button>').join('');const low=state.products.filter(p=>p.stock<=p.low).length;const today=new Date().toDateString();const tt=state.sales.filter(s=>!s.voided&&new Date(s.at).toDateString()===today).reduce((a,s)=>a+s.total,0);document.getElementById('sellSummary').innerHTML='<div><b>'+state.products.length+'</b><span>Products</span></div><div><b>'+low+'</b><span>Low stock</span></div><div><b>'+rs(tt)+'</b><span>Aaj ki sale</span></div>';const q=(document.getElementById('search').value||'').toLowerCase();const list=state.products.filter(p=>(activeCat==='All'||p.cat===activeCat)&&(p.name+' '+p.variant+' '+p.cat+' '+p.sku).toLowerCase().includes(q));document.getElementById('products').innerHTML=list.map((p,i)=>'<button class="product" style="animation-delay:'+Math.min(i*25,300)+'ms" onclick="addToBill(\''+p.id+'\')"><div class="avatar">'+esc(p.name.charAt(0))+'</div><b>'+esc(p.name)+'</b><span class="small">'+esc(p.variant)+' • '+esc(p.sku)+'</span><div class="rate">'+rs(p.sale)+'</div><div class="stock">'+stockLabel(p)+'</div></button>').join('')||'<p class="muted">No product found.</p>';}
+function addToBill(id){if(softLocked){openReauth();return;}touchActivity();const p=prod(id);if(!p)return;const l=bill.find(x=>x.id===id);if((l?l.qty:0)>=p.stock){toast('Only '+p.stock+' in stock');return;}if(l)l.qty++;else bill.push({id,qty:1,disc:0});renderBill();}
 function setQty(id,d){const l=bill.find(x=>x.id===id);if(!l)return;const p=prod(id);l.qty+=d;if(l.qty<=0)bill=bill.filter(x=>x.id!==id);else if(p&&l.qty>p.stock){l.qty=p.stock;toast('Only '+p.stock+' in stock');}renderBill();}
 function setDisc(id,v){const l=bill.find(x=>x.id===id);if(l){l.disc=Math.max(0,Math.min(100,Number(v)||0));renderBill();}}
 function billMath(){let sub=0;const lines=bill.map(l=>{const p=prod(l.id);const net=p.sale*l.qty*(1-(l.disc||0)/100);sub+=net;return{...l,name:p.name+' '+p.variant,rate:p.sale,net};});const bd=Math.max(0,Number(document.getElementById('billDiscount').value)||0);const total=Math.max(0,sub-bd);const paid=Number(document.getElementById('paid').value)||0;return{lines,sub,bd,total,paid,change:Math.max(0,paid-total)};}
@@ -154,7 +171,7 @@ function renderSales(){const today=new Date().toDateString();const t=state.sales
 function voidSale(id){const s=state.sales.find(x=>x.id===id);if(!s||s.voided)return;if(!confirm('Void Bill #'+s.no+'? Stock will return.'))return;s.lines.forEach(l=>{const p=prod(l.id);if(p){p.stock+=l.qty;state.movements.unshift({id:uid(),pid:p.id,name:l.name,type:'in',qty:l.qty,note:'Void Bill #'+s.no,at:new Date().toISOString()});}});s.voided=true;save();renderAll();toast('Bill #'+s.no+' voided, stock returned');}
 function resetData(){if(!confirm('Reset products data to Bin Irfan catalogue?'))return;state=seed();bill=[];save();resetForm();renderAll();toast('Products reset');}
 function renderAll(){renderProducts();renderBill();renderInventory();renderSales();}
-initAuth();renderAll();
+initAuth();
 </script>
 </body>
 </html>
