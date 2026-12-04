@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Bin Irfan Fragrance POS</title>
+<meta name="description" content="Mobile-first POS for Bin Irfan Fragrance: billing, inventory, stock input/output and rates.">
+<style>
+:root{--bg:#f7f3ee;--card:#fff;--ink:#241a12;--muted:#7a6a5c;--line:#e7dccf;--brand:#8a5a2b;--brand2:#b07d3c;--ok:#1d7a3a;--bad:#b3261e;--warn:#9a6700;--soft:#f3e9dc;--radius:16px}
+*{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:86px}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#3b2413,#8a5a2b);color:#fff;padding:14px 16px 12px;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+header h1{margin:0;font-size:21px;letter-spacing:.2px}header p{margin:3px 0 0;font-size:12.5px;opacity:.88}
+.badge{display:inline-block;background:#fff;color:#6b421c;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;margin-left:6px;vertical-align:2px}
+main{max-width:1100px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:14px;box-shadow:0 2px 10px rgba(60,40,20,.05)}
+h2{margin:0 0 10px;font-size:17px}h3{margin:0 0 8px;font-size:15px}.muted{color:var(--muted);font-size:13px}.small{font-size:12px;color:var(--muted)}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font-size:15px;background:#fff;color:var(--ink)}
+label{font-size:12.5px;font-weight:650;color:#5b4a3a;display:block;margin:0 0 5px}
+.grid{display:grid;gap:10px}.products{grid-template-columns:repeat(2,1fr)}
+@media(min-width:720px){.products{grid-template-columns:repeat(3,1fr)}.sellwrap{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:start}}
+@media(min-width:1000px){.products{grid-template-columns:repeat(4,1fr)}}
+.product{border:1px solid var(--line);background:#fff;border-radius:14px;padding:11px;text-align:left;cursor:pointer;min-height:104px}
+.product:active{transform:scale(.99)}.product b{display:block;font-size:14.5px;line-height:1.25}.product .rate{font-weight:800;color:var(--brand);margin-top:6px}.product .stock{font-size:12px;color:var(--muted);margin-top:2px}
+.low{color:var(--warn);font-weight:700}.out{color:var(--bad);font-weight:700}
+button{border:0;border-radius:12px;padding:11px 14px;font-size:14.5px;font-weight:700;cursor:pointer;background:var(--soft);color:var(--ink)}
+button.primary{background:var(--brand);color:#fff;width:100%;padding:14px;font-size:16px}button.primary:disabled{opacity:.45;cursor:not-allowed}
+button.ghost{background:#fff;border:1px solid var(--line)}button.danger{background:#fdeceb;color:var(--bad)}button.smallbtn{padding:7px 10px;font-size:13px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row .narrow{flex:0 0 auto}
+.billline{display:flex;gap:8px;align-items:center;border-bottom:1px dashed var(--line);padding:9px 0}.billline:last-child{border-bottom:0}
+.qty{display:flex;align-items:center;gap:5px}.qty button{width:34px;height:34px;padding:0;border-radius:10px;font-size:17px}.qty span{min-width:22px;text-align:center;font-weight:800}
+.totals div{display:flex;justify-content:space-between;padding:5px 0;font-size:14.5px}.totals .grand{font-size:19px;font-weight:900;border-top:1px solid var(--line);margin-top:6px;padding-top:9px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:#5b4a3a;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+.pill{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:700;background:var(--soft)}.pill.warn{background:#fff3d6;color:var(--warn)}.pill.bad{background:#fdeceb;color:var(--bad)}.pill.ok{background:#e6f4ea;color:var(--ok)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:flex;padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:8px}
+nav button{flex:1;padding:12px 6px;font-size:15px;background:#fff;border:1px solid var(--line)}nav button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+.hidden{display:none!important}.sale{border:1px solid var(--line);border-radius:14px;padding:11px;margin-bottom:10px;background:#fff}.sale summary{cursor:pointer;font-weight:750}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#241a12;color:#fff;padding:11px 16px;border-radius:999px;font-size:14px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:92vw;text-align:center}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.kpi{background:var(--soft);border-radius:14px;padding:11px}.kpi b{display:block;font-size:18px}.kpi span{font-size:12px;color:var(--muted)}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.formgrid .full{grid-column:1/-1}@media(max-width:520px){.formgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bin Irfan Fragrance <span class="badge">POS</span></h1>
+  <p>Billing • Inventory • Stock In/Out • Rates — mobile-first, sample data</p>
+</header>
+<main>
+  <section id="tab-sell">
+    <div class="sellwrap">
+      <div class="card">
+        <h2>Sell</h2>
+        <input id="search" type="search" placeholder="Search perfume..." oninput="renderProducts()">
+        <div style="height:10px"></div>
+        <div id="products" class="grid products"></div>
+      </div>
+      <div class="card">
+        <h2>Bill</h2>
+        <div id="billLines"><p class="muted">Tap a product to add it to the bill.</p></div>
+        <div class="totals" id="totals"></div>
+        <div class="grid" style="margin-top:10px">
+          <div><label>Bill discount (Rs)</label><input id="billDiscount" type="number" min="0" value="0" oninput="renderBill()"></div>
+          <div class="row">
+            <div><label>Payment</label><select id="payMethod"><option>Cash</option><option>Card</option><option>Other</option></select></div>
+            <div><label>Paid (Rs)</label><input id="paid" type="number" min="0" placeholder="0" oninput="renderBill()"></div>
+          </div>
+          <button class="primary" id="completeBtn" onclick="completeSale()">Complete Sale</button>
+          <button class="ghost" onclick="clearBill()">Clear Bill</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-inventory" class="hidden">
+    <div class="card"><h2>Inventory</h2><div class="kpis" id="kpis"></div></div>
+    <div class="card">
+      <h3 id="formTitle">Add Product</h3>
+      <form id="productForm" onsubmit="saveProduct(event)">
+        <input type="hidden" id="pId">
+        <div class="formgrid">
+          <div class="full"><label>Product name *</label><input id="pName" required placeholder="e.g. Oud Royal 50ml"></div>
+          <div><label>Category</label><input id="pCat" placeholder="Perfume / Attar"></div>
+          <div><label>Sale rate (Rs) *</label><input id="pSale" type="number" min="0" required></div>
+          <div><label>Cost rate (Rs, optional)</label><input id="pCost" type="number" min="0" placeholder="0"></div>
+          <div><label>Opening stock</label><input id="pStock" type="number" min="0" placeholder="0"></div>
+          <div><label>Low stock alert at</label><input id="pLow" type="number" min="0" value="3"></div>
+        </div>
+        <div style="height:10px"></div>
+        <div class="row"><button class="primary" type="submit" style="flex:2">Save Product</button><button type="button" class="ghost" onclick="resetForm()">Cancel</button></div>
+      </form>
+    </div>
+    <div class="card"><h3>Products</h3><div style="overflow-x:auto"><table><thead><tr><th>Product</th><th>Rate</th><th>Cost</th><th>Margin</th><th>Stock</th><th>Actions</th></tr></thead><tbody id="invBody"></tbody></table></div></div>
+    <div class="card"><h3>Stock Movement History</h3><div id="movements"></div><div style="height:10px"></div><button class="danger smallbtn" onclick="resetSample()">Reset sample data</button></div>
+  </section>
+
+  <section id="tab-sales" class="hidden">
+    <div class="card"><h2>Sales</h2><div class="kpis"><div class="kpi"><b id="todayTotal">Rs 0</b><span>Today's total</span></div><div class="kpi"><b id="todayBills">0</b><span>Bills today</span></div><div class="kpi"><b id="allBills">0</b><span>Total bills</span></div></div></div>
+    <div id="salesList"></div>
+  </section>
+</main>
+<nav>
+  <button id="nav-sell" class="active" onclick="showTab('sell')">Sell</button>
+  <button id="nav-inventory" onclick="showTab('inventory')">Inventory</button>
+  <button id="nav-sales" onclick="showTab('sales')">Sales</button>
+</nav>
+<div id="toast" class="toast hidden"></div>
+<script>
+const KEY='binIrfanPosV1';
+const SAMPLE=[
+['Khamrah 100ml','Perfume',4200,6500,12],['Musk Tahara 12ml','Attar',650,1200,25],['Oud Royal 50ml','Perfume',2800,4500,10],['Rose Attar 12ml','Attar',500,950,20],
+['Amber Night 100ml','Perfume',3600,5500,8],['Citrus Fresh 50ml','Perfume',1500,2500,15],['Vanilla Musk 50ml','Perfume',1700,2800,14],['Sandalwood Attar 12ml','Attar',700,1300,18],
+['Jasmine Bloom 50ml','Perfume',1400,2300,16],['Black Oud 100ml','Perfume',4800,7500,6],['White Musk 30ml','Perfume',900,1600,22],['Lavender Mist 50ml','Perfume',1200,2000,13]
+];
+let state=load(); let bill=[];
+function seed(){const now=new Date().toISOString();const products=SAMPLE.map((s,i)=>({id:'p'+(i+1),name:s[0],cat:s[1],cost:s[2],sale:s[3],stock:s[4],low:3}));return{products,sales:[],movements:products.map(p=>({id:uid(),pid:p.id,name:p.name,type:'in',qty:p.stock,note:'Opening stock (sample)',at:now})),seq:1};}
+function load(){try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);if(s&&s.products)return s;}}catch(e){}const s=seed();save(s);return s;}
+function save(s){localStorage.setItem(KEY,JSON.stringify(s||state));}
+function uid(){return Math.random().toString(36).slice(2,9)+Date.now().toString(36);}
+function rs(n){return 'Rs '+Math.round(Number(n)||0).toLocaleString('en-PK');}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.add('hidden'),2400);}
+function showTab(tab){['sell','inventory','sales'].forEach(x=>{document.getElementById('tab-'+x).classList.toggle('hidden',x!==tab);document.getElementById('nav-'+x).classList.toggle('active',x===tab);});window.scrollTo({top:0,behavior:'smooth'});}
+function prod(id){return state.products.find(p=>p.id===id);}
+function stockLabel(p){if(p.stock<=0)return '<span class="out">Out of stock</span>';if(p.stock<=p.low)return '<span class="low">Low: '+p.stock+'</span>';return 'Stock: '+p.stock;}
+function renderProducts(){const q=(document.getElementById('search').value||'').toLowerCase();const list=state.products.filter(p=>p.name.toLowerCase().includes(q)||p.cat.toLowerCase().includes(q));document.getElementById('products').innerHTML=list.map(p=>'<button class="product" onclick="addToBill(\''+p.id+'\')"><b>'+esc(p.name)+'</b><span class="small">'+esc(p.cat)+'</span><div class="rate">'+rs(p.sale)+'</div><div class="stock">'+stockLabel(p)+'</div></button>').join('')||'<p class="muted">No product found.</p>';}
+function addToBill(id){const p=prod(id);if(!p)return;const line=bill.find(l=>l.id===id);const qty=line?line.qty:0;if(qty>=p.stock){toast('Only '+p.stock+' in stock');return;}if(line)line.qty++;else bill.push({id,qty:1,disc:0});renderBill();}
+function setQty(id,delta){const line=bill.find(l=>l.id===id);if(!line)return;const p=prod(id);line.qty+=delta;if(line.qty<=0)bill=bill.filter(l=>l.id!==id);else if(p&&line.qty>p.stock){line.qty=p.stock;toast('Only '+p.stock+' in stock');}renderBill();}
+function setDisc(id,val){const line=bill.find(l=>l.id===id);if(line){line.disc=Math.max(0,Math.min(100,Number(val)||0));renderBill();}}
+function billMath(){let sub=0;const lines=bill.map(l=>{const p=prod(l.id);const gross=p.sale*l.qty;const net=gross*(1-(l.disc||0)/100);sub+=net;return{...l,name:p.name,rate:p.sale,gross,net};});const bd=Math.max(0,Number(document.getElementById('billDiscount').value)||0);const total=Math.max(0,sub-bd);const paid=Number(document.getElementById('paid').value)||0;return{lines,sub,bd,total,paid,change:Math.max(0,paid-total)};}
+function renderBill(){const m=billMath();const box=document.getElementById('billLines');if(!bill.length){box.innerHTML='<p class="muted">Tap a product to add it to the bill.</p>';}else{box.innerHTML=m.lines.map(l=>'<div class="billline"><div style="flex:1"><b>'+esc(l.name)+'</b><div class="small">'+rs(l.rate)+' × '+l.qty+' = '+rs(l.net)+'</div><label style="margin-top:5px">Discount %</label><input type="number" min="0" max="100" value="'+(l.disc||0)+'" onchange="setDisc(\''+l.id+'\',this.value)" style="padding:7px 9px"></div><div class="qty"><button onclick="setQty(\''+l.id+'\',-1)">−</button><span>'+l.qty+'</span><button onclick="setQty(\''+l.id+'\',1)">+</button></div></div>').join('');}
+document.getElementById('totals').innerHTML='<div><span>Subtotal</span><span>'+rs(m.sub)+'</span></div><div><span>Bill discount</span><span>− '+rs(m.bd)+'</span></div><div class="grand"><span>Total</span><span>'+rs(m.total)+'</span></div><div><span>Change</span><span>'+rs(m.change)+'</span></div>';
+document.getElementById('completeBtn').disabled=!bill.length||m.total<=0;}
+function clearBill(){bill=[];document.getElementById('billDiscount').value=0;document.getElementById('paid').value='';renderBill();}
+function completeSale(){const m=billMath();if(!m.lines.length)return;for(const l of m.lines){const p=prod(l.id);if(l.qty>p.stock){toast('Not enough stock: '+p.name);return;}}
+const sale={id:uid(),no:state.seq++,at:new Date().toISOString(),lines:m.lines.map(l=>({id:l.id,name:l.name,rate:l.rate,qty:l.qty,disc:l.disc||0,net:l.net})),sub:m.sub,billDiscount:m.bd,total:m.total,method:document.getElementById('payMethod').value,paid:m.paid,change:m.change,voided:false};
+m.lines.forEach(l=>{const p=prod(l.id);p.stock-=l.qty;state.movements.unshift({id:uid(),pid:p.id,name:p.name,type:'out',qty:l.qty,note:'Sale #'+sale.no,at:sale.at});});
+state.sales.unshift(sale);save();clearBill();renderAll();toast('Sale #'+sale.no+' complete: '+rs(sale.total));}
+function renderInventory(){const totalStock=state.products.reduce((a,p)=>a+p.stock,0);const low=state.products.filter(p=>p.stock<=p.low).length;const value=state.products.reduce((a,p)=>a+p.sale*p.stock,0);
+document.getElementById('kpis').innerHTML='<div class="kpi"><b>'+state.products.length+'</b><span>Products</span></div><div class="kpi"><b>'+totalStock+'</b><span>Units in stock</span></div><div class="kpi"><b>'+low+'</b><span>Low / out</span></div>';
+document.getElementById('invBody').innerHTML=state.products.map(p=>{const margin=p.sale-p.cost;const pill=p.stock<=0?'<span class="pill bad">Out</span>':(p.stock<=p.low?'<span class="pill warn">Low</span>':'<span class="pill ok">OK</span>');return '<tr><td><b>'+esc(p.name)+'</b><div class="small">'+esc(p.cat)+'</div></td><td>'+rs(p.sale)+'</td><td>'+rs(p.cost)+'</td><td>'+rs(margin)+'</td><td>'+p.stock+' '+pill+'</td><td><button class="smallbtn ghost" onclick="editProduct(\''+p.id+'\')">Edit</button> <button class="smallbtn" onclick="stockMove(\''+p.id+'\',\'in\')">Stock In</button> <button class="smallbtn" onclick="stockMove(\''+p.id+'\',\'out\')">Stock Out</button></td></tr>';}).join('');
+document.getElementById('movements').innerHTML=state.movements.slice(0,30).map(m=>'<div class="billline"><div style="flex:1"><b>'+esc(m.name)+'</b><div class="small">'+esc(m.note||'')+' • '+new Date(m.at).toLocaleString()+'</div></div><span class="pill '+(m.type==='in'?'ok':'warn')+'">'+(m.type==='in'?'+':'−')+m.qty+'</span></div>').join('')||'<p class="muted">No movements yet.</p>';}
+function saveProduct(e){e.preventDefault();const id=document.getElementById('pId').value;const name=document.getElementById('pName').value.trim();const cat=document.getElementById('pCat').value.trim()||'Perfume';const sale=Number(document.getElementById('pSale').value)||0;const cost=Number(document.getElementById('pCost').value)||0;const opening=Number(document.getElementById('pStock').value)||0;const low=Number(document.getElementById('pLow').value)||0;
+if(id){const p=prod(id);Object.assign(p,{name,cat,sale,cost,low});toast('Product updated');}else{const p={id:uid(),name,cat,sale,cost,stock:opening,low};state.products.push(p);if(opening>0)state.movements.unshift({id:uid(),pid:p.id,name:p.name,type:'in',qty:opening,note:'Opening stock',at:new Date().toISOString()});toast('Product added');}
+save();resetForm();renderAll();}
+function editProduct(id){const p=prod(id);if(!p)return;document.getElementById('pId').value=p.id;document.getElementById('pName').value=p.name;document.getElementById('pCat').value=p.cat;document.getElementById('pSale').value=p.sale;document.getElementById('pCost').value=p.cost;document.getElementById('pStock').value='';document.getElementById('pStock').disabled=true;document.getElementById('pLow').value=p.low;document.getElementById('formTitle').textContent='Edit Product';window.scrollTo({top:0,behavior:'smooth'});}
+function resetForm(){document.getElementById('productForm').reset();document.getElementById('pId').value='';document.getElementById('pStock').disabled=false;document.getElementById('pLow').value=3;document.getElementById('formTitle').textContent='Add Product';}
+function stockMove(id,type){const p=prod(id);if(!p)return;const qty=Number(prompt((type==='in'?'Stock IN qty for ':'Stock OUT qty for ')+p.name));if(!qty||qty<=0)return;if(type==='out'&&qty>p.stock){toast('Only '+p.stock+' in stock');return;}const note=prompt('Note (optional)','')||(type==='in'?'Stock in':'Stock out');p.stock+=type==='in'?qty:-qty;state.movements.unshift({id:uid(),pid:p.id,name:p.name,type,qty,note,at:new Date().toISOString()});save();renderAll();toast('Stock updated: '+p.name+' = '+p.stock);}
+function renderSales(){const today=new Date().toDateString();const todays=state.sales.filter(s=>!s.voided&&new Date(s.at).toDateString()===today);document.getElementById('todayTotal').textContent=rs(todays.reduce((a,s)=>a+s.total,0));document.getElementById('todayBills').textContent=todays.length;document.getElementById('allBills').textContent=state.sales.length;
+document.getElementById('salesList').innerHTML=state.sales.map(s=>'<details class="sale"><summary>Bill #'+s.no+' • '+rs(s.total)+' • '+esc(s.method)+(s.voided?' • VOIDED':'')+'<div class="small">'+new Date(s.at).toLocaleString()+'</div></summary>'+s.lines.map(l=>'<div class="billline"><span style="flex:1">'+esc(l.name)+' × '+l.qty+'</span><span>'+rs(l.net)+'</span></div>').join('')+'<div class="small">Paid '+rs(s.paid)+' • Change '+rs(s.change)+' • Bill discount '+rs(s.billDiscount)+'</div>'+(s.voided?'':'<div style="height:8px"></div><button class="danger smallbtn" onclick="voidSale(\''+s.id+'\')">Void Bill (return stock)</button>')+'</details>').join('')||'<div class="card"><p class="muted">No sales yet.</p></div>';}
+function voidSale(id){const s=state.sales.find(x=>x.id===id);if(!s||s.voided)return;if(!confirm('Void Bill #'+s.no+'? Stock will return.'))return;s.lines.forEach(l=>{const p=prod(l.id);if(p){p.stock+=l.qty;state.movements.unshift({id:uid(),pid:p.id,name:p.name,type:'in',qty:l.qty,note:'Void Bill #'+s.no,at:new Date().toISOString()});}});s.voided=true;save();renderAll();toast('Bill #'+s.no+' voided, stock returned');}
+function resetSample(){if(!confirm('Reset all data to sample products?'))return;state=seed();bill=[];save();resetForm();renderAll();toast('Sample data restored');}
+function renderAll(){renderProducts();renderBill();renderInventory();renderSales();}
+renderAll();
+</script>
+</body>
+</html>
