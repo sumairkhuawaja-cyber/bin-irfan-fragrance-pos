@@ -3,7 +3,7 @@
 Mobile-first POS khata for Bin Irfan Fragrances (Rawalpindi). Live version opens in Chrome and requires login.
 
 ## Login
-First open creates the owner account inside the app. Password can contain letters, numbers, `@` and `!` — it is not limited to numeric PIN/integers, and password length is not capped at 4-6; longer passwords are accepted. Use the Lock button to lock the khata. Refresh always asks for login again. After 5 minutes without use (including time left in the background), the page stays frozen and the next touch asks for login again before anything opens; continuous use does not ask again.
+First open creates the owner account inside the app. Password can contain letters, numbers, `@` and `!` — it is not limited to numeric PIN/integers, and password length is not capped at 4-6; longer passwords are accepted. Use the Lock button to lock the khata. While the khata is in use, refresh and page changes do not ask for login again. After 5 minutes without use (including time left in the background), the page stays frozen and the next touch or page change asks for login again before anything opens.
 
 ## Features
 - Sell: billing with quantity steppers, per-item discount %, bill discount, cash/card/other payment, paid amount and change
