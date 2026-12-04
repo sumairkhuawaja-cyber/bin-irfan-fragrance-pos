@@ -3,7 +3,7 @@
 Mobile-first POS khata for Bin Irfan Fragrances (Rawalpindi). Live version opens in Chrome and requires the shared Supabase owner login.
 
 ## Login
-Use the one owner email and password created in Supabase Authentication. The same login works on every phone and browser from the same live URL. While the khata is in use, refresh and page changes do not ask for login again. After 5 minutes without use (including time left in the background), the page stays frozen and the next touch or page change asks for login again before anything opens.
+Use username `Irfan` with the password set for the Supabase user `irfan@binirfan.com`. The same login works on every phone and browser from the same live URL. While the khata is in use, refresh and page changes do not ask for login again. After 5 minutes without use (including time left in the background), the page stays frozen and the next touch or page change asks for login again before anything opens.
 
 ## Features
 - Sell: billing with quantity steppers, per-item discount %, bill discount, cash/card/other payment, paid amount and change
